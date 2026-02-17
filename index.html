@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Key System | YAZDANI MODS</title>
+<style>
+/* Full Screen Reset */
+body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: black; font-family: 'Courier New', monospace; overflow: hidden; }
+canvas#matrix { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+
+.container { 
+    position: relative; z-index: 1; width: 90%; max-width: 420px; 
+    padding: 30px; border-radius: 20px; background: rgba(0,0,0,0.92); 
+    backdrop-filter: blur(10px); box-shadow: 0 0 40px rgba(0,255,255,0.4); 
+    text-align: center; border: 2px solid #0ff; display: none; 
+    flex-direction: column; align-items: center; margin: auto; 
+    top: 50%; transform: translateY(-50%); 
+}
+
+.logo { font-size: 28px; font-weight: bold; color: #0ff; text-shadow: 0 0 15px #0ff; margin-bottom: 5px; }
+.status-box { width: 100%; padding: 15px; background: rgba(20,20,20,0.9); border: 1px solid #333; border-radius: 10px; margin: 20px 0; color: #fff; font-size: 14px; box-sizing: border-box; }
+.gen-btn, .copy-btn { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; color: #fff; background: linear-gradient(90deg, #0ff, #ff00ff); transition: 0.3s; text-transform: uppercase; }
+.gen-btn:hover { transform: scale(1.05); box-shadow: 0 0 25px #0ff; }
+.key-box { width: 100%; padding: 15px; background: #000; border: 2px dashed #0ff; margin-bottom: 20px; border-radius: 10px; box-sizing: border-box; }
+.key-text { color: #0ff; font-size: 18px; font-weight: bold; letter-spacing: 1px; word-break: break-all; }
+#loader { display: none; width: 30px; height: 30px; border: 4px solid #333; border-top: 4px solid #0ff; border-radius: 50%; animation: spin 1s linear infinite; margin: 15px auto; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div id="front-page" class="container">
+    <div class="logo">YAZDANI MODS</div>
+    <div style="color:#0f0; font-size:12px; letter-spacing:2px;">SECURITY INTERFACE</div>
+    <div class="status-box">
+        <div>SERVER: <span style="color:#0f0">ACTIVE</span></div>
+        <div id="status-text">GENERATE KEY TO CONTINUE</div>
+    </div>
+    <button class="gen-btn" onclick="generateShortLink()">Generate Access Key</button>
+    <div id="loader"></div>
+</div>
+
+<div id="final-page" class="container">
+    <div class="logo">ACCESS GRANTED</div>
+    <div style="color:#aaa; font-size:12px; margin-bottom:15px;">Key generated successfully.</div>
+    <div class="key-box">
+        <div class="key-text" id="secretKey"></div>
+    </div>
+    <button class="copy-btn" id="copyBtn" onclick="copyAndReset()">Copy & Restart</button>
+    <div style="color:#ff00ff; font-size:11px; margin-top:10px; display:none;" id="timer-info">Resetting system...</div>
+</div>
+
+<script>
+// --- Configuration ---
+const api_token = '648f96e7315a49e00db328a9712135284c920da5';
+const api_url = 'https://caslinks.com/api?api=';
+
+// Matrix Effect
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const fontSize = 16;
+const columns = Math.floor(canvas.width / fontSize);
+const drops = Array(columns).fill(0).map(() => Math.random() * canvas.height/fontSize);
+
+function drawMatrix() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#0f0";
+    ctx.font = fontSize + "px monospace";
+    for (let i = 0; i < drops.length; i++) {
+        const text = letters[Math.floor(Math.random() * letters.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+setInterval(drawMatrix, 35);
+
+// Routing Logic
+window.onload = function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('status') === 'done') {
+        initFinalPage();
+    } else {
+        document.getElementById('front-page').style.display = 'flex';
+    }
+};
+
+function generateShortLink() {
+    const btn = document.querySelector('.gen-btn');
+    const loader = document.getElementById('loader');
+    const status = document.getElementById('status-text');
+
+    btn.style.display = 'none';
+    loader.style.display = 'block';
+    status.innerText = "BYPASSING_SERVERS...";
+
+    // FOR CHROME TESTING: Use your real blogger link here
+    // Caslinks will only accept a real "https://" URL
+    const realDestination = "https://yazdanimods.blogspot.com/p/key.html?status=done"; 
+    
+    const finalAPI = api_url + api_token + "&url=" + encodeURIComponent(realDestination);
+
+    setTimeout(() => {
+        window.location.href = finalAPI;
+    }, 1500);
+}
+
+function initFinalPage() {
+    document.getElementById('final-page').style.display = 'flex';
+    const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const theKey = "YAZDANI-" + rand + "-12H";
+    document.getElementById("secretKey").innerText = theKey;
+}
+
+function copyAndReset() {
+    const keyText = document.getElementById("secretKey").innerText;
+    navigator.clipboard.writeText(keyText);
+    
+    const btn = document.getElementById('copyBtn');
+    btn.innerText = "COPIED!";
+    btn.style.background = "#00ff00";
+    document.getElementById('timer-info').style.display = "block";
+
+    setTimeout(() => {
+        window.location.href = window.location.href.split('?')[0]; 
+    }, 3000);
+}
+</script>
+</body>
+</html>
